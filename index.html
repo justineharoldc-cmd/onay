@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Velvet Archive | Personal Book Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --maroon-deep: #4A121A;
+    --maroon-main: #6B1D2F;
+    --maroon-light: #8B263E;
+    --blush-bg: #FAF3F5;
+    --blush-card: #FFFFFF;
+    --blush-accent: #F2D6DC;
+    --rose-gold: #D48C99;
+    --text-primary: #2C181C;
+    --text-muted: #7A5C63;
+    
+    /* Status Colors */
+    --status-available-bg: #E8F5E9;
+    --status-available-text: #2E7D32;
+    --status-borrowed-bg: #FFF8E1;
+    --status-borrowed-text: #F57F17;
+    --status-sold-bg: #E0F2FE;
+    --status-sold-text: #0284C7;
+    --status-unavailable-bg: #FFEBEE;
+    --status-unavailable-text: #C62828;
+
+    --shadow-soft: 0 10px 25px rgba(74, 18, 26, 0.08);
+    --shadow-hover: 0 18px 35px rgba(107, 29, 47, 0.15);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+body {
+    background-color: var(--blush-bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding-bottom: 60px;
+}
+
+header {
+    background: linear-gradient(135deg, var(--maroon-deep), var(--maroon-main));
+    color: #FFF;
+    padding: 50px 20px 45px;
+    text-align: center;
+    position: relative;
+    border-bottom: 4px solid var(--rose-gold);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    color: #FFF0F3;
+}
+
+header p {
+    font-size: 0.9rem;
+    color: var(--blush-accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 300;
+}
+
+/* Stats Counter Bar */
+.stats-bar {
+    max-width: 900px;
+    margin: -30px auto 20px;
+    background: var(--blush-card);
+    border: 1px solid var(--blush-accent);
+    border-radius: 16px;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    z-index: 10;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--maroon-main);
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.search-container {
+    max-width: 550px;
+    margin: 20px auto 0;
+    position: relative;
+    padding: 0 20px;
+}
+
+.search-container input {
+    width: 100%;
+    padding: 16px 24px;
+    border-radius: 30px;
+    border: 2px solid var(--blush-accent);
+    background: var(--blush-card);
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    box-shadow: var(--shadow-soft);
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.search-container input:focus {
+    border-color: var(--maroon-main);
+    box-shadow: var(--shadow-hover);
+}
+
+.container {
+    max-width: 1200px;
+    margin: 40px auto 0;
+    padding: 0 25px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 35px;
+}
+
+.categories {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cat-btn {
+    background: var(--blush-card);
+    border: 1px solid var(--blush-accent);
+    color: var(--text-muted);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.cat-btn:hover, .cat-btn.active {
+    background: var(--maroon-main);
+    color: #FFF;
+    border-color: var(--maroon-main);
+    box-shadow: 0 4px 12px rgba(107, 29, 47, 0.2);
+}
+
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 30px;
+}
+
+.book-card {
+    background: var(--blush-card);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(242, 214, 220, 0.6);
+    box-shadow: var(--shadow-soft);
+    transition: all 0.35s cubic-bezier(0.165, 0.84, 0.44, 1);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.book-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--rose-gold);
+}
+
+.cover-wrapper {
+    width: 100%;
+    height: 320px;
+    overflow: hidden;
+    position: relative;
+    background: var(--blush-bg);
+}
+
+.cover-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.book-card:hover .cover-wrapper img {
+    transform: scale(1.05);
+}
+
+/* Status Badges */
+.status-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+
+.status-available { background: var(--status-available-bg); color: var(--status-available-text); }
+.status-borrowed { background: var(--status-borrowed-bg); color: var(--status-borrowed-text); }
+.status-sold { background: var(--status-sold-bg); color: var(--status-sold-text); }
+.status-not-available { background: var(--status-unavailable-bg); color: var(--status-unavailable-text); }
+
+.fav-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(4px);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+    z-index: 2;
+}
+
+.fav-btn.active {
+    color: var(--maroon-main);
+    background: #FFF;
+}
+
+.card-content {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.tags-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.badge {
+    background: var(--blush-bg);
+    color: var(--maroon-main);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--blush-accent);
+}
+
+.stars {
+    color: #F59E0B;
+    font-size: 0.85rem;
+}
+
+.card-content h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--maroon-deep);
+    margin-bottom: 4px;
+    line-height: 1.3;
+}
+
+.author {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    font-style: italic;
+}
+
+.desc {
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    line-height: 1.5;
+    margin-bottom: 15px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Progress Bar */
+.progress-container {
+    margin-bottom: 18px;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--blush-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--blush-accent);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--rose-gold), var(--maroon-main));
+    border-radius: 10px;
+}
+
+.read-btn {
+    margin-top: auto;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--maroon-main);
+    color: var(--maroon-main);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.read-btn:hover {
+    background: var(--maroon-main);
+    color: #FFF;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(44, 24, 28, 0.65);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    padding: 20px;
+}
+
+.modal.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-card {
+    background: var(--blush-card);
+    width: 100%;
+    max-width: 720px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    position: relative;
+    border: 1px solid var(--rose-gold);
+}
+
+.modal-img {
+    width: 42%;
+    object-fit: cover;
+}
+
+.modal-info {
+    width: 58%;
+    padding: 35px 30px;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.modal-info h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--maroon-deep);
+    margin-bottom: 4px;
+}
+
+.modal-author {
+    font-size: 0.9rem;
+    color: var(--rose-gold);
+    margin-bottom: 14px;
+    font-weight: 600;
+}
+
+.modal-desc {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+}
+
+.modal-notes {
+    background: var(--blush-bg);
+    border-left: 3px solid var(--maroon-main);
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 18px;
+}
+
+.modal-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--blush-accent);
+    padding-top: 15px;
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+}
+
+@media (max-width: 650px) {
+    .stats-bar {
+        grid-template-columns: repeat(2, 1fr);
+        display: grid;
+        gap: 12px;
+    }
+    .modal-card {
+        flex-direction: column;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+    .modal-img {
+        width: 100%;
+        height: 220px;
+    }
+    .modal-info {
+        width: 100%;
+        padding: 20px;
+    }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>The Velvet Library</h1>
+    <p>Personal Book & Reading Tracker</p>
+</header>
+
+<!-- Dynamic Library Stats -->
+<div class="stats-bar">
+    <div class="stat-item">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">Total Books</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="statAvailable">0</div>
+        <div class="stat-label">Available</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="statBorrowed">0</div>
+        <div class="stat-label">Borrowed</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="statFavs">0</div>
+        <div class="stat-label">Favorites</div>
+    </div>
+</div>
+
+<div class="search-container">
+    <input type="text" id="searchInput" placeholder="Search by title or author...">
+</div>
+
+<div class="container">
+    <div class="filter-group">
+        <!-- Category Filter -->
+        <div class="categories" id="categoryFilter">
+            <button class="cat-btn active" data-category="All">All Categories</button>
+            <button class="cat-btn" data-category="Romance">Romance</button>
+            <button class="cat-btn" data-category="Classics">Classics</button>
+            <button class="cat-btn" data-category="Fantasy">Fantasy</button>
+            <button class="cat-btn" data-category="Poetry">Poetry</button>
+            <button class="cat-btn" data-category="Self-Love">Self-Love</button>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="categories" id="statusFilter">
+            <button class="cat-btn active" data-status="All">All Statuses</button>
+            <button class="cat-btn" data-status="Available">Available</button>
+            <button class="cat-btn" data-status="Borrowed">Borrowed</button>
+            <button class="cat-btn" data-status="Sold">Sold</button>
+            <button class="cat-btn" data-status="Not Available">Not Available</button>
+            <button class="cat-btn" data-status="Favorites">♥ Favorites</button>
+        </div>
+    </div>
+
+    <div class="book-grid" id="bookGrid"></div>
+</div>
+
+<!-- Modal View -->
+<div class="modal" id="bookModal">
+    <div class="modal-card">
+        <button class="modal-close" id="modalClose">&times;</button>
+        <img src="" alt="" class="modal-img" id="modalImg">
+        <div class="modal-info">
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                <span class="badge" id="modalBadge">Category</span>
+                <span id="modalStatusPill" class="status-pill" style="position: static;">Available</span>
+            </div>
+            <h2 id="modalTitle">Book Title</h2>
+            <div class="modal-author" id="modalAuthor">Author Name</div>
+            <p class="modal-desc" id="modalDesc">Full book description goes here...</p>
+            <div class="modal-notes" id="modalNotes">Personal Notes: ...</div>
+            <div class="modal-meta">
+                <span id="modalPages">0 Pages</span>
+                <span id="modalYear">Year</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* =============================================================
+   YOUR BOOK COLLECTION (Modify statuses, pages, and notes here!)
+   Statuses available: "Available", "Borrowed", "Sold", "Not Available"
+   ============================================================= */
+const books = [
+    {
+        id: 1,
+        title: "Pride and Prejudice",
+        author: "Jane Austen",
+        category: "Classics",
+        status: "Available", // Code-only status
+        currentPage: 432,
+        totalPages: 432,
+        rating: 5,
+        cover: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+        description: "A timeless romance navigating the complexities of pride, social status, and misjudgments in 19th-century England.",
+        notes: "My absolute favorite classic. Re-read every autumn!",
+        year: "1813"
+    },
+    {
+        id: 2,
+        title: "The Seven Husbands of Evelyn Hugo",
+        author: "Taylor Jenkins Reid",
+        category: "Romance",
+        status: "Borrowed", // Code-only status
+        currentPage: 250,
+        totalPages: 400,
+        rating: 5,
+        cover: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=600&q=80",
+        description: "Aging Hollywood movie icon Evelyn Hugo is finally ready to tell the truth about her glamorous and scandalous life.",
+        notes: "Currently lent out to Sophia.",
+        year: "2017"
+    },
+    {
+        id: 3,
+        title: "A Court of Thorns and Roses",
+        author: "Sarah J. Maas",
+        category: "Fantasy",
+        status: "Sold", // Code-only status
+        currentPage: 419,
+        totalPages: 419,
+        rating: 4,
+        cover: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80",
+        description: "When nineteen-year-old huntress Feyre kills a wolf in the woods, a terrifying creature demands retribution in a treacherous magical land.",
+        notes: "Sold online to upgrade to hardcover set.",
+        year: "2015"
+    },
+    {
+        id: 4,
+        title: "Milk and Honey",
+        author: "Rupi Kaur",
+        category: "Poetry",
+        status: "Available", // Code-only status
+        currentPage: 208,
+        totalPages: 208,
+        rating: 4,
+        cover: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=600&q=80",
+        description: "A collection of poetry and prose about survival, sweetness, love, loss, trauma, and healing.",
+        notes: "Beautiful coffee table piece.",
+        year: "2014"
+    },
+    {
+        id: 5,
+        title: "The Comfort Book",
+        author: "Matt Haig",
+        category: "Self-Love",
+        status: "Not Available", // Code-only status
+        currentPage: 110,
+        totalPages: 272,
+        rating: 5,
+        cover: "https://images.unsplash.com/photo-1495640388908-05fa85288e61?auto=format&fit=crop&w=600&q=80",
+        description: "A gentle collection of notes, lists, and stories written to remind us that hope and light can always be found.",
+        notes: "Missing from shelf / misplaced.",
+        year: "2021"
+    },
+    {
+        id: 6,
+        title: "Wuthering Heights",
+        author: "Emily Brontë",
+        category: "Classics",
+        status: "Borrowed", // Code-only status
+        currentPage: 180,
+        totalPages: 416,
+        rating: 3,
+        cover: "https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&w=600&q=80",
+        description: "An intense and dark tale of passion, obsession, and revenge on the lonely Yorkshire moors.",
+        notes: "Lent to Emma for English lit class.",
+        year: "1847"
+    },
+     {
+        id: 7,
+        title: "Harry Potter",
+        author: "Emily Brontë",
+        category: "Classics",
+        status: "Sold", // Code-only status
+        currentPage: 180,
+        totalPages: 416,
+        rating: 3,
+        cover: "https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&w=600&q=80",
+        description: "An intense and dark tale of passion, obsession, and revenge on the lonely Yorkshire moors.",
+        notes: "Lent to Emma for English lit class.",
+        year: "1847"
+    }
+];
+
+let activeCategory = "All";
+let activeStatus = "All";
+let searchQuery = "";
+let favorites = [1];
+
+const bookGrid = document.getElementById("bookGrid");
+const searchInput = document.getElementById("searchInput");
+const categoryFilter = document.getElementById("categoryFilter");
+const statusFilter = document.getElementById("statusFilter");
+const bookModal = document.getElementById("bookModal");
+const modalClose = document.getElementById("modalClose");
+
+function updateStats() {
+    document.getElementById("statTotal").innerText = books.length;
+    document.getElementById("statAvailable").innerText = books.filter(b => b.status === "Available").length;
+    document.getElementById("statBorrowed").innerText = books.filter(b => b.status === "Borrowed").length;
+    document.getElementById("statFavs").innerText = favorites.length;
+}
+
+function getStatusClass(status) {
+    switch (status) {
+        case "Available": return "status-available";
+        case "Borrowed": return "status-borrowed";
+        case "Sold": return "status-sold";
+        case "Not Available": return "status-not-available";
+        default: return "";
+    }
+}
+
+function renderStars(rating) {
+    let starsHtml = "";
+    for (let i = 1; i <= 5; i++) {
+        starsHtml += i <= rating ? "★" : "☆";
+    }
+    return `<span class="stars">${starsHtml}</span>`;
+}
+
+function renderBooks() {
+    bookGrid.innerHTML = "";
+    
+    const filtered = books.filter(book => {
+        const matchesCat = activeCategory === "All" || book.category === activeCategory;
+        const matchesSearch = book.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              book.author.toLowerCase().includes(searchQuery.toLowerCase());
+        
+        let matchesStatus = true;
+        if (activeStatus === "Favorites") {
+            matchesStatus = favorites.includes(book.id);
+        } else if (activeStatus !== "All") {
+            matchesStatus = book.status === activeStatus;
+        }
+
+        return matchesCat && matchesSearch && matchesStatus;
+    });
+
+    if (filtered.length === 0) {
+        bookGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 50px;">No books match your selection.</div>`;
+        return;
+    }
+
+    filtered.forEach(book => {
+        const isFav = favorites.includes(book.id);
+        const progressPercent = Math.round((book.currentPage / book.totalPages) * 100);
+        const statusClass = getStatusClass(book.status);
+
+        const card = document.createElement("div");
+        card.className = "book-card";
+        card.innerHTML = `
+            <div class="cover-wrapper">
+                <span class="status-pill ${statusClass}">${book.status}</span>
+                <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav(${book.id}, event)">
+                    ${isFav ? '♥' : '♡'}
+                </button>
+                <img src="${book.cover}" alt="${book.title}" loading="lazy">
+            </div>
+            <div class="card-content">
+                <div class="tags-wrapper">
+                    <span class="badge">${book.category}</span>
+                    ${renderStars(book.rating)}
+                </div>
+                <h3>${book.title}</h3>
+                <div class="author">by ${book.author}</div>
+                <p class="desc">${book.description}</p>
+
+                <!-- Reading Progress Bar -->
+                <div class="progress-container">
+                    <div class="progress-info">
+                        <span>Reading Progress</span>
+                        <span>${progressPercent}% (${book.currentPage}/${book.totalPages} p)</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+                    </div>
+                </div>
+
+                <button class="read-btn" onclick="openModal(${book.id})">View Log & Notes</button>
+            </div>
+        `;
+        bookGrid.appendChild(card);
+    });
+
+    updateStats();
+}
+
+function toggleFav(id, event) {
+    event.stopPropagation();
+    if (favorites.includes(id)) {
+        favorites = favorites.filter(favId => favId !== id);
+    } else {
+        favorites.push(id);
+    }
+    renderBooks();
+}
+
+function openModal(id) {
+    const book = books.find(b => b.id === id);
+    if (!book) return;
+
+    document.getElementById("modalImg").src = book.cover;
+    document.getElementById("modalBadge").innerText = book.category;
+    
+    const statusPill = document.getElementById("modalStatusPill");
+    statusPill.innerText = book.status;
+    statusPill.className = `status-pill ${getStatusClass(book.status)}`;
+
+    document.getElementById("modalTitle").innerText = book.title;
+    document.getElementById("modalAuthor").innerText = `by ${book.author}`;
+    document.getElementById("modalDesc").innerText = book.description;
+    document.getElementById("modalNotes").innerText = `Personal Notes: "${book.notes}"`;
+    document.getElementById("modalPages").innerText = `${book.currentPage} / ${book.totalPages} Pages Read`;
+    document.getElementById("modalYear").innerText = `Published ${book.year}`;
+
+    bookModal.classList.add("active");
+}
+
+modalClose.addEventListener("click", () => bookModal.classList.remove("active"));
+bookModal.addEventListener("click", (e) => { if (e.target === bookModal) bookModal.classList.remove("active"); });
+
+searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderBooks();
+});
+
+categoryFilter.addEventListener("click", (e) => {
+    if (e.target.classList.contains("cat-btn")) {
+        categoryFilter.querySelectorAll(".cat-btn").forEach(btn => btn.classList.remove("active"));
+        e.target.classList.add("active");
+        activeCategory = e.target.dataset.category;
+        renderBooks();
+    }
+});
+
+statusFilter.addEventListener("click", (e) => {
+    if (e.target.classList.contains("cat-btn")) {
+        statusFilter.querySelectorAll(".cat-btn").forEach(btn => btn.classList.remove("active"));
+        e.target.classList.add("active");
+        activeStatus = e.target.dataset.status;
+        renderBooks();
+    }
+});
+
+renderBooks();
+</script>
+</body>
+</html>
